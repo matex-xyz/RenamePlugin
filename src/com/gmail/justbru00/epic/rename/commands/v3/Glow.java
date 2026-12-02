@@ -66,7 +66,9 @@ public class Glow implements CommandExecutor {
 								}
 							} // END ISSUE #198
 
-							if (inHand.getEnchantments().size() == 0) {
+							// Glint-override glowing adds no enchantment, so also check the glow tag (keeps the
+							// pre-26.x behaviour of refusing to glow an already glowing item / double-charging).
+							if (inHand.getEnchantments().size() == 0 && !GlowingUtil.isGlowingItem(inHand)) {
 								// Add economy cost option #101
 								EcoMessage ecoStatus = EconomyManager.takeMoney(player,	EpicRenameCommands.GLOW);
 

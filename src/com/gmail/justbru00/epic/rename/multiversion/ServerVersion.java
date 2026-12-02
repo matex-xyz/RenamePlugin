@@ -46,10 +46,16 @@ public class ServerVersion {
     public static ServerVersion parseVersion(String version) {
         try {
             String[] parts = version.split("\\.");
-            int major = Integer.parseInt(parts[0]);
-            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
-            int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
-            return new ServerVersion(major, minor, patch);
+            // Handles "1.21.4" as well as 26.x strings such as "26.3.build.18": only the leading
+            // numeric components are used, anything from the first non-numeric part on is ignored.
+            int[] nums = new int[3];
+            int count = 0;
+            for (String part : parts) {
+                if (count == 3 || !part.matches("\\d+")) break;
+                nums[count++] = Integer.parseInt(part);
+            }
+            if (count == 0) throw new NumberFormatException(version);
+            return new ServerVersion(nums[0], nums[1], nums[2]);
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
             Messager.msgConsole("&c[CheckServerVersion] Failed to parse the MC version from '" + version + "'.  Assuming 1.20.5 or newer.");
             return new ServerVersion(1, 20, 5);

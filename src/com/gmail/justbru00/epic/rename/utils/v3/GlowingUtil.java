@@ -20,8 +20,8 @@ public class GlowingUtil {
         ItemMeta im = itemStack.getItemMeta();
         if (itemStack.getType() == Material.FISHING_ROD) {
             Debug.send("Item is a fishing rod");
-            itemStack.addUnsafeEnchantment(Enchantment.ARROW_INFINITE, 4341);
-            im.addEnchant(Enchantment.ARROW_INFINITE, 4341, true);
+            itemStack.addUnsafeEnchantment(Enchantment.INFINITY, 4341);
+            im.addEnchant(Enchantment.INFINITY, 4341, true);
         } else {
             Debug.send("Item is not a fishing rod");
             im.addEnchant(Enchantment.LURE, 4341, true);
@@ -33,19 +33,22 @@ public class GlowingUtil {
         return itemStack;
     }
 
+    /**
+     * PDC value for items glowed by EpicRename up to 3.12.2 (fake LURE / INFINITY level 1 + HIDE_ENCHANTS).
+     */
+    private static final int GLOW_TYPE_ENCHANT = 1;
+    /**
+     * PDC value for items glowed with the 1.20.5+ enchantment glint override (no fake enchantment).
+     */
+    private static final int GLOW_TYPE_GLINT_OVERRIDE = 2;
+
     public static ItemStack addGlowingToItemModern(ItemStack itemStack) {
         ItemMeta im = itemStack.getItemMeta();
-        if (itemStack.getType() == Material.FISHING_ROD) {
-            Debug.send("[GlowingUtil#addGlowingToItemModern] Item is a fishing rod");
-            im.addEnchant(Enchantment.ARROW_INFINITE, 1, true);
-        } else {
-            Debug.send("[GlowingUtil#addGlowingToItemModern] Item is not a fishing rod");
-            im.addEnchant(Enchantment.LURE, 1, true);
-        }
-
-        im.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-        im.getPersistentDataContainer().set(GLOWING_KEY, PersistentDataType.INTEGER, 1);
+        // 1.20.5+ (incl. Paper/Leaf 26.x): show the glint without adding a fake enchantment.
+        im.setEnchantmentGlintOverride(true);
+        im.getPersistentDataContainer().set(GLOWING_KEY, PersistentDataType.INTEGER, GLOW_TYPE_GLINT_OVERRIDE);
         itemStack.setItemMeta(im);
+        Debug.send("[GlowingUtil#addGlowingToItemModern] Applied enchantment glint override.");
 
         return itemStack;
     }
@@ -61,10 +64,10 @@ public class GlowingUtil {
 
         if (itemStack.getType() == Material.FISHING_ROD) {
             Debug.send("[GlowingUtil#removeGlowingFromItemLegacy] Item is a fishing rod");
-            Object arrowInfinite = itemStack.getEnchantments().get(Enchantment.ARROW_INFINITE);
+            Object arrowInfinite = itemStack.getEnchantments().get(Enchantment.INFINITY);
 
             if (arrowInfinite != null && (Integer) arrowInfinite == 4341) {
-                im.removeEnchant(Enchantment.ARROW_INFINITE);
+                im.removeEnchant(Enchantment.INFINITY);
             } else {
                 return null;
             }
@@ -104,15 +107,20 @@ public class GlowingUtil {
             return null;
         }
 
-        if (itemStack.getType() == Material.FISHING_ROD) {
-            Debug.send("[GlowingUtil#removeGlowingFromItemModern] Item is a fishing rod");
-            im.removeEnchant(Enchantment.ARROW_INFINITE);
+        if (glowingValue == GLOW_TYPE_GLINT_OVERRIDE) {
+            im.setEnchantmentGlintOverride(null);
         } else {
-            Debug.send("[GlowingUtil#removeGlowingFromItemModern] Item is not a fishing rod");
-            im.removeEnchant(Enchantment.LURE);
+            // GLOW_TYPE_ENCHANT: item glowed by an older EpicRename version with a fake enchantment.
+            if (itemStack.getType() == Material.FISHING_ROD) {
+                Debug.send("[GlowingUtil#removeGlowingFromItemModern] Item is a fishing rod");
+                im.removeEnchant(Enchantment.INFINITY);
+            } else {
+                Debug.send("[GlowingUtil#removeGlowingFromItemModern] Item is not a fishing rod");
+                im.removeEnchant(Enchantment.LURE);
+            }
+            im.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
         }
 
-        im.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
         pdc.remove(GLOWING_KEY);
         itemStack.setItemMeta(im);
 
@@ -121,7 +129,7 @@ public class GlowingUtil {
 
     private static boolean isGlowingItemLegacy(ItemStack itemStack) {
         if (itemStack.getType() == Material.FISHING_ROD) {
-            Integer arrowInfinite = itemStack.getEnchantments().get(Enchantment.ARROW_INFINITE);
+            Integer arrowInfinite = itemStack.getEnchantments().get(Enchantment.INFINITY);
 
             if (arrowInfinite != null && (arrowInfinite == 4341 || arrowInfinite == 255)) {
                 Debug.send("[GlowingUtil#isGlowingItemLegacy] Fishing rod is glowing item with ARROW_INFINITE 4341 OR 255");
@@ -153,6 +161,9 @@ public class GlowingUtil {
     }
 
     public static boolean isGlowingItem(ItemStack itemStack) {
+        if (itemStack == null || itemStack.getType().isAir() || !itemStack.hasItemMeta()) {
+            return false;
+        }
         boolean modern = isGlowingItemModern(itemStack);
         if (modern) {
             return true;
@@ -185,11 +196,11 @@ public class GlowingUtil {
         }
 
         if (itemStack.getType() == Material.FISHING_ROD) {
-            Integer arrowInfinite = itemStack.getEnchantments().get(Enchantment.ARROW_INFINITE);
+            Integer arrowInfinite = itemStack.getEnchantments().get(Enchantment.INFINITY);
 
             if (arrowInfinite != null && (arrowInfinite == 4341 || arrowInfinite == 255)) {
                 Debug.send("[GlowingUtil#convertLegacyGlowingToModern] Fishing rod is glowing item with ARROW_INFINITE 4341 OR 255");
-                im.removeEnchant(Enchantment.ARROW_INFINITE);
+                im.removeEnchant(Enchantment.INFINITY);
             } else {
                 return null;
             }
